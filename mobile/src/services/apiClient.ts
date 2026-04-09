@@ -1,30 +1,28 @@
-const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ||
-  "http://localhost:8000/api";
+/**
+ * Authenticated HTTP client for the 42 API v2.
+ * Every request goes through getAccessToken() which handles caching & refresh.
+ */
 
-type ApiErrorPayload = {
-  message?: string;
-};
+import { getAccessToken } from "./tokenService";
+import { ERR } from "../utils/errors";
 
-export async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`);
+const BASE_URL = "https://api.intra.42.fr/v2";
 
-  let data: T | ApiErrorPayload | null = null;
+export async function intraGet<T>(path: string): Promise<T> {
+  const token = await getAccessToken();
 
+  let response: Response;
   try {
-    data = await response.json();
+    response = await fetch(`${BASE_URL}${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
   } catch {
-    data = null;
+    // fetch() itself throws only on true network failure (offline, DNS, etc.)
+    throw new Error(ERR.NETWORK);
   }
 
-  if (!response.ok) {
-    const message =
-      data && typeof data === "object" && "message" in data
-        ? data.message || "Request failed."
-        : "Request failed.";
+  if (response.status === 404) throw new Error(ERR.LOGIN_NOT_FOUND);
+  if (!response.ok)           throw new Error(ERR.NETWORK);
 
-    throw new Error(message);
-  }
-
-  return data as T;
+  return response.json() as Promise<T>;
 }

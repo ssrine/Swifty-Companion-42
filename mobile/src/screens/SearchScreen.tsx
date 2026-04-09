@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  Animated,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -23,62 +25,64 @@ export default function SearchScreen({ navigation }: Props) {
   const [login, setLogin] = useState("");
   const { loading, error, searchUser, reset } = useUserSearch();
 
+  const opacity    = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(28)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(opacity,    { toValue: 1, duration: 550, useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: 0, duration: 480, useNativeDriver: true }),
+    ]).start();
+  }, []);
+
   const handleSearch = async () => {
     const user = await searchUser(login);
-
-    if (user) {
-      reset();
-      navigation.navigate("Profile", { user });
-    }
+    if (user) { reset(); navigation.navigate("Profile", { user }); }
   };
 
-  return (
-    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <View style={styles.glowTopRight} />
-      <View style={styles.glowBottomLeft} />
+  const canSearch = login.trim().length > 0 && !loading;
 
+  return (
+    <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.flex}
       >
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.hero}>
-            <View style={styles.logoBlock}>
-              <Text style={styles.logoNumber}>42</Text>
+          <Animated.View style={{ opacity, transform: [{ translateY }] }}>
+
+            {/* Styled 42 logo */}
+            <View style={styles.logoWrap}>
+              <Image
+                source={require("../../assets/42logo.png")}
+                style={styles.logo}
+                resizeMode="contain"
+              />
+              <View style={styles.logoGlow} />
             </View>
+
             <Text style={styles.title}>Swifty{"\n"}Companion</Text>
             <Text style={styles.subtitle}>
-              Look up any 42 student by their intra login and explore their
-              profile, skills, and projects.
+              Look up any 42 student by their intra login.
             </Text>
 
-            <View style={styles.pillRow}>
-              {["Profile", "Skills", "Projects", "Level"].map((tag) => (
-                <View key={tag} style={styles.pill}>
-                  <Text style={styles.pillText}>{tag}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
+            <View style={styles.divider} />
 
-          <SearchForm
-            value={login}
-            onChangeText={setLogin}
-            onSubmit={handleSearch}
-            loading={loading}
-          />
+            <SearchForm
+              value={login}
+              onChangeText={setLogin}
+              onSubmit={handleSearch}
+              disabled={!canSearch}
+            />
 
-          {loading ? (
-            <LoadingState />
-          ) : null}
+            {loading && <LoadingState />}
+            {error   && <ErrorState message={error} onRetry={handleSearch} />}
 
-          {error ? (
-            <ErrorState message={error} onRetry={handleSearch} />
-          ) : null}
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -86,90 +90,58 @@ export default function SearchScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  flex: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.xxl,
-    paddingTop: theme.spacing.md,
-  },
-  glowTopRight: {
-    backgroundColor: theme.colors.accentSoft,
-    borderRadius: 200,
-    height: 240,
-    opacity: 0.7,
-    position: "absolute",
-    right: -80,
-    top: -60,
-    width: 240,
-  },
-  glowBottomLeft: {
-    backgroundColor: theme.colors.primarySoft,
-    borderRadius: 240,
-    bottom: 60,
-    height: 280,
-    left: -130,
-    opacity: 0.8,
-    position: "absolute",
-    width: 280,
-  },
-  hero: {
-    marginBottom: theme.spacing.xl,
-    marginTop: theme.spacing.lg,
-  },
-  logoBlock: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.md,
-    height: 52,
+  root:  { flex: 1, backgroundColor: theme.colors.bg },
+  flex:  { flex: 1 },
+  scroll: {
+    flexGrow: 1,
     justifyContent: "center",
-    marginBottom: theme.spacing.lg,
-    width: 52,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.xxl,
   },
-  logoNumber: {
-    color: theme.colors.buttonText,
-    fontSize: 22,
-    fontWeight: "800",
-    letterSpacing: -0.5,
+
+  // Logo
+  logoWrap: {
+    position: "relative",
+    alignSelf: "flex-start",
+    marginBottom: theme.spacing.xl,
   },
+  logo: {
+    width: 72,
+    height: 72,
+    borderRadius: theme.radius.lg,
+    borderWidth: 2,
+    borderColor: theme.colors.primaryBorder,
+    backgroundColor: "#fff",       // white bg so black logo pops
+  },
+  logoGlow: {
+    position: "absolute",
+    top: 4,
+    left: 4,
+    width: 72,
+    height: 72,
+    borderRadius: theme.radius.lg,
+    backgroundColor: theme.colors.primary,
+    opacity: 0.15,
+    zIndex: -1,
+  },
+
   title: {
     color: theme.colors.text,
     fontSize: theme.font.hero,
     fontWeight: "800",
-    letterSpacing: -1,
+    letterSpacing: -1.5,
     lineHeight: 44,
     marginBottom: theme.spacing.md,
   },
   subtitle: {
     color: theme.colors.muted,
     fontSize: theme.font.md,
-    lineHeight: 23,
-    maxWidth: 340,
+    lineHeight: 22,
+    marginBottom: theme.spacing.lg,
   },
-  pillRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    marginTop: theme.spacing.lg,
-    gap: theme.spacing.sm,
-  },
-  pill: {
-    backgroundColor: theme.colors.surfaceMuted,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.pill,
-    borderWidth: 1,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 6,
-  },
-  pillText: {
-    color: theme.colors.muted,
-    fontSize: theme.font.xs,
-    fontWeight: "600",
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
+  divider: {
+    height: 1,
+    backgroundColor: theme.colors.border,
+    marginBottom: theme.spacing.lg,
   },
 });

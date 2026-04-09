@@ -1,10 +1,9 @@
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-
 import { theme } from "../constants/theme";
 
 export default function LoadingState() {
   return (
-    <View style={styles.container}>
+    <View style={styles.row}>
       <ActivityIndicator color={theme.colors.primary} size="small" />
       <Text style={styles.text}>Fetching profile…</Text>
     </View>
@@ -12,7 +11,7 @@ export default function LoadingState() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  row: {
     alignItems: "center",
     flexDirection: "row",
     gap: theme.spacing.sm,
@@ -20,8 +19,5 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.lg,
     paddingVertical: theme.spacing.md,
   },
-  text: {
-    color: theme.colors.muted,
-    fontSize: theme.font.sm,
-  },
+  text: { color: theme.colors.muted, fontSize: theme.font.sm },
 });

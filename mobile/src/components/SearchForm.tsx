@@ -1,28 +1,22 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-
 import { theme } from "../constants/theme";
 
-type SearchFormProps = {
+type Props = {
   value: string;
   onChangeText: (text: string) => void;
   onSubmit: () => void;
-  loading: boolean;
+  disabled: boolean; // only disables the button, never the input
 };
 
-export default function SearchForm({
-  value,
-  onChangeText,
-  onSubmit,
-  loading,
-}: SearchFormProps) {
+export default function SearchForm({ value, onChangeText, onSubmit, disabled }: Props) {
   return (
     <View style={styles.card}>
       <Text style={styles.label}>Intra login</Text>
-
       <TextInput
         autoCapitalize="none"
         autoCorrect={false}
-        editable={!loading}
+        // NOTE: input is ALWAYS editable — only the button is disabled
+        editable
         onChangeText={onChangeText}
         onSubmitEditing={onSubmit}
         placeholder="e.g. jdoe"
@@ -32,19 +26,16 @@ export default function SearchForm({
         style={styles.input}
         value={value}
       />
-
       <Pressable
-        disabled={loading}
+        disabled={disabled}
         onPress={onSubmit}
         style={({ pressed }) => [
           styles.button,
-          loading && styles.buttonDisabled,
-          pressed && !loading && styles.buttonPressed,
+          disabled && styles.buttonDisabled,
+          pressed && !disabled && styles.buttonPressed,
         ]}
       >
-        <Text style={styles.buttonText}>
-          {loading ? "Searching…" : "Search"}
-        </Text>
+        <Text style={styles.buttonText}>Search</Text>
       </Pressable>
     </View>
   );
@@ -53,7 +44,7 @@ export default function SearchForm({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.borderAccent,
+    borderColor: theme.colors.border,
     borderRadius: theme.radius.xl,
     borderWidth: 1,
     padding: theme.spacing.lg,
@@ -62,13 +53,13 @@ const styles = StyleSheet.create({
     color: theme.colors.muted,
     fontSize: theme.font.xs,
     fontWeight: "700",
-    letterSpacing: 1,
+    letterSpacing: 1.2,
     marginBottom: theme.spacing.sm,
     textTransform: "uppercase",
   },
   input: {
-    backgroundColor: theme.colors.backgroundAlt,
-    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.bg,
+    borderColor: theme.colors.primaryBorder,
     borderRadius: theme.radius.lg,
     borderWidth: 1,
     color: theme.colors.text,
@@ -83,16 +74,12 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.lg,
     paddingVertical: 15,
   },
-  buttonPressed: {
-    opacity: 0.88,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
+  buttonPressed:  { opacity: 0.80 },
+  buttonDisabled: { opacity: 0.35 },
   buttonText: {
-    color: theme.colors.buttonText,
+    color: theme.colors.btnText,
     fontSize: theme.font.md,
-    fontWeight: "700",
-    letterSpacing: 0.3,
+    fontWeight: "800",
+    letterSpacing: 0.5,
   },
 });

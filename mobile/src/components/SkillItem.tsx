@@ -1,24 +1,16 @@
 import { StyleSheet, Text, View } from "react-native";
-
 import { theme } from "../constants/theme";
 import type { UserSkill } from "../types/user";
 
-type SkillItemProps = {
-  skill: UserSkill;
-};
-
-export default function SkillItem({ skill }: SkillItemProps) {
-  const pct = Math.min(skill.percentage, 100);
-
+export default function SkillItem({ skill }: { skill: UserSkill }) {
+  const pct = Math.min(Math.max(skill.percentage, 0), 100);
   return (
-    <View style={styles.container}>
-      <View style={styles.accent} />
+    <View style={styles.card}>
+      <View style={styles.accentBar} />
       <View style={styles.body}>
         <View style={styles.header}>
-          <Text style={styles.name} numberOfLines={1}>
-            {skill.name}
-          </Text>
-          <Text style={styles.percent}>{pct.toFixed(0)}%</Text>
+          <Text style={styles.name} numberOfLines={1}>{skill.name}</Text>
+          <Text style={styles.pct}>{pct.toFixed(0)}%</Text>
         </View>
         <Text style={styles.level}>Level {skill.level.toFixed(2)}</Text>
         <View style={styles.track}>
@@ -30,7 +22,7 @@ export default function SkillItem({ skill }: SkillItemProps) {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  card: {
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
     borderRadius: theme.radius.lg,
@@ -39,47 +31,12 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.sm,
     overflow: "hidden",
   },
-  accent: {
-    backgroundColor: theme.colors.accent,
-    width: 3,
-  },
-  body: {
-    flex: 1,
-    padding: theme.spacing.md,
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 4,
-  },
-  name: {
-    color: theme.colors.text,
-    flex: 1,
-    fontSize: theme.font.md,
-    fontWeight: "600",
-    marginRight: theme.spacing.sm,
-  },
-  percent: {
-    color: theme.colors.accent,
-    fontSize: theme.font.sm,
-    fontWeight: "700",
-  },
-  level: {
-    color: theme.colors.muted,
-    fontSize: theme.font.xs,
-    marginBottom: theme.spacing.sm,
-    letterSpacing: 0.3,
-  },
-  track: {
-    backgroundColor: theme.colors.backgroundAlt,
-    borderRadius: theme.radius.pill,
-    height: 6,
-    overflow: "hidden",
-  },
-  fill: {
-    backgroundColor: theme.colors.accent,
-    borderRadius: theme.radius.pill,
-    height: "100%",
-  },
+  accentBar: { backgroundColor: theme.colors.primary, width: 3 },
+  body:      { flex: 1, padding: theme.spacing.md },
+  header:    { alignItems: "center", flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },
+  name:      { color: theme.colors.text, flex: 1, fontSize: theme.font.md, fontWeight: "600", marginRight: theme.spacing.sm },
+  pct:       { color: theme.colors.primary, fontSize: theme.font.sm, fontWeight: "700" },
+  level:     { color: theme.colors.muted, fontSize: theme.font.xs, letterSpacing: 0.3, marginBottom: theme.spacing.sm },
+  track:     { backgroundColor: theme.colors.bg, borderRadius: theme.radius.pill, height: 6, overflow: "hidden" },
+  fill:      { backgroundColor: theme.colors.primary, borderRadius: theme.radius.pill, height: "100%" },
 });

@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Animated, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
@@ -7,164 +8,152 @@ import UserInfoCard from "../components/UserInfoCard";
 import SkillItem from "../components/SkillItem";
 import ProjectItem from "../components/ProjectItem";
 import { theme } from "../constants/theme";
+import { fetchUserByLogin } from "../services/userService";
+import type { UserProfile } from "../types/user";
 import type { RootStackParamList } from "../navigation/AppNavigator";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Profile">;
 
-function SectionHeader({ title, count }: { title: string; count?: number }) {
+// ── Section wrapper with fade-in animation ────────────────────────────────────
+function Section({
+  title,
+  count,
+  children,
+  delay = 0,
+}: {
+  title: string;
+  count?: number;
+  children: React.ReactNode;
+  delay?: number;
+}) {
+  const opacity    = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(16)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(opacity,    { toValue: 1, duration: 400, delay, useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: 0, duration: 360, delay, useNativeDriver: true }),
+    ]).start();
+  }, []);
+
   return (
-    <View style={sectionHeaderStyles.row}>
-      <View style={sectionHeaderStyles.accent} />
-      <Text style={sectionHeaderStyles.title}>{title}</Text>
-      {count !== undefined ? (
-        <View style={sectionHeaderStyles.countBadge}>
-          <Text style={sectionHeaderStyles.countText}>{count}</Text>
-        </View>
-      ) : null}
-    </View>
+    <Animated.View style={[styles.section, { opacity, transform: [{ translateY }] }]}>
+      <View style={styles.sectionHeader}>
+        <View style={styles.sectionAccent} />
+        <Text style={styles.sectionTitle}>{title}</Text>
+        {count !== undefined && (
+          <View style={styles.countBadge}>
+            <Text style={styles.countText}>{count}</Text>
+          </View>
+        )}
+      </View>
+      {children}
+    </Animated.View>
   );
 }
 
-const sectionHeaderStyles = StyleSheet.create({
-  row: {
-    alignItems: "center",
-    flexDirection: "row",
-    marginBottom: theme.spacing.md,
-  },
-  accent: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.pill,
-    height: 18,
-    marginRight: theme.spacing.sm,
-    width: 3,
-  },
-  title: {
-    color: theme.colors.text,
-    flex: 1,
-    fontSize: theme.font.lg,
-    fontWeight: "700",
-  },
-  countBadge: {
-    backgroundColor: theme.colors.surfaceMuted,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.pill,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  countText: {
-    color: theme.colors.muted,
-    fontSize: theme.font.xs,
-    fontWeight: "600",
-  },
-});
-
+// ── Screen ────────────────────────────────────────────────────────────────────
 export default function ProfileScreen({ route }: Props) {
-  const { user } = route.params;
+  const [user, setUser]       = useState<UserProfile>(route.params.user);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const completedProjects = user.projects.filter(
+  // Pull-to-refresh: re-fetch the same login from the 42 API
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const fresh = await fetchUserByLogin(user.login);
+      setUser(fresh);
+    } catch {
+      // silently ignore — user still sees the last successful data
+    } finally {
+      setRefreshing(false);
+    }
+  }, [user.login]);
+
+  const completed = user.projects.filter(
     (p) => p.status === "finished" || p.finalMark !== null || p.validated !== null,
   );
-  const validatedCount = completedProjects.filter((p) => p.validated === true).length;
-  const failedCount = completedProjects.filter((p) => p.validated === false).length;
+  const validated = completed.filter((p) => p.validated === true).length;
+  const failed    = completed.filter((p) => p.validated === false).length;
 
   const infoItems = [
-    { label: "Login", value: user.login, highlight: true },
-    { label: "Email", value: user.email ?? "—" },
-    { label: "Phone", value: user.phone ?? "—" },
-    { label: "Wallet", value: `${user.wallet} ₳`, highlight: true },
-    { label: "Eval Points", value: `${user.evaluationPoints}` },
-    { label: "Cursus", value: user.cursus ?? "—" },
+    { label: "Login",       value: user.login,                  highlight: true  },
+    { label: "Email",       value: user.email    ?? "—",        highlight: false },
+    { label: "Phone",       value: user.phone    ?? "—",        highlight: false },
+    { label: "Wallet",      value: `${user.wallet} ₳`,         highlight: true  },
+    { label: "Eval points", value: `${user.evaluationPoints}`,  highlight: false },
+    { label: "Cursus",      value: user.cursus   ?? "—",        highlight: false },
   ];
 
   return (
-    <SafeAreaView style={styles.container} edges={["left", "right", "bottom"]}>
+    <SafeAreaView style={styles.root} edges={["left", "right", "bottom"]}>
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={theme.colors.primary}
+            colors={[theme.colors.primary]}
+          />
+        }
       >
-        <ProfileHeader user={user} projectCount={completedProjects.length} />
+        <ProfileHeader user={user} projectCount={completed.length} />
 
-        <View style={styles.statsStrip}>
-          <View style={styles.statCell}>
-            <Text style={styles.statNum}>{completedProjects.length}</Text>
-            <Text style={styles.statLbl}>Completed</Text>
-          </View>
-          <View style={styles.stripDivider} />
-          <View style={styles.statCell}>
-            <Text style={[styles.statNum, styles.statGreen]}>{validatedCount}</Text>
-            <Text style={styles.statLbl}>Validated</Text>
-          </View>
-          <View style={styles.stripDivider} />
-          <View style={styles.statCell}>
-            <Text style={[styles.statNum, styles.statRed]}>{failedCount}</Text>
-            <Text style={styles.statLbl}>Failed</Text>
-          </View>
-          <View style={styles.stripDivider} />
-          <View style={styles.statCell}>
-            <Text style={styles.statNum}>{user.level.toFixed(1)}</Text>
-            <Text style={styles.statLbl}>Level</Text>
-          </View>
+        {/* Summary strip */}
+        <View style={styles.strip}>
+          {[
+            { label: "Completed", value: `${completed.length}`, color: theme.colors.text    },
+            { label: "Validated", value: `${validated}`,        color: theme.colors.ok      },
+            { label: "Failed",    value: `${failed}`,           color: theme.colors.err     },
+            { label: "Level",     value: user.level.toFixed(1), color: theme.colors.primary },
+          ].map((s, i, arr) => (
+            <View key={s.label} style={styles.stripItem}>
+              <Text style={[styles.stripVal, { color: s.color }]}>{s.value}</Text>
+              <Text style={styles.stripLbl}>{s.label}</Text>
+              {i < arr.length - 1 && <View style={styles.stripDiv} />}
+            </View>
+          ))}
         </View>
 
-        <View style={styles.section}>
-          <SectionHeader title="Info" />
+        <Section title="Info" delay={80}>
           <View style={styles.infoGrid}>
             {infoItems.map((item) => (
               <View key={item.label} style={styles.infoCell}>
-                <UserInfoCard
-                  label={item.label}
-                  value={item.value}
-                  highlight={item.highlight}
-                />
+                <UserInfoCard label={item.label} value={item.value} highlight={item.highlight} />
               </View>
             ))}
           </View>
-        </View>
+        </Section>
 
-        <View style={styles.section}>
-          <SectionHeader title="Skills" count={user.skills.length} />
-          {user.skills.length > 0 ? (
-            user.skills.map((skill) => (
-              <SkillItem key={skill.name} skill={skill} />
-            ))
-          ) : (
-            <Text style={styles.emptyText}>No skills on record.</Text>
-          )}
-        </View>
+        <Section title="Skills" count={user.skills.length} delay={160}>
+          {user.skills.length > 0
+            ? user.skills.map((s) => <SkillItem key={s.name} skill={s} />)
+            : <Text style={styles.empty}>No skills available.</Text>}
+        </Section>
 
-        <View style={styles.section}>
-          <SectionHeader
-            title="Projects"
-            count={completedProjects.length}
-          />
-          {completedProjects.length > 0 ? (
-            completedProjects.map((project) => (
-              <ProjectItem
-                key={`${project.name}-${project.status}-${project.finalMark ?? "na"}`}
-                project={project}
-              />
-            ))
-          ) : (
-            <Text style={styles.emptyText}>No completed projects yet.</Text>
-          )}
-        </View>
+        <Section title="Projects" count={completed.length} delay={240}>
+          {completed.length > 0
+            ? completed.map((p) => (
+                <ProjectItem
+                  key={`${p.name}-${p.status}-${p.finalMark ?? "na"}`}
+                  project={p}
+                />
+              ))
+            : <Text style={styles.empty}>No projects found.</Text>}
+        </Section>
+
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  content: {
-    padding: theme.spacing.lg,
-    paddingBottom: theme.spacing.xxl,
-  },
-  statsStrip: {
-    backgroundColor: theme.colors.surfaceMuted,
+  root:    { flex: 1, backgroundColor: theme.colors.bg },
+  content: { padding: theme.spacing.lg, paddingBottom: theme.spacing.xxl },
+  strip: {
+    backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
     borderRadius: theme.radius.lg,
     borderWidth: 1,
@@ -172,47 +161,56 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.md,
     paddingVertical: theme.spacing.md,
   },
-  statCell: {
-    alignItems: "center",
-    flex: 1,
-  },
-  statNum: {
-    color: theme.colors.text,
-    fontSize: theme.font.xl,
-    fontWeight: "700",
-  },
-  statGreen: {
-    color: theme.colors.success,
-  },
-  statRed: {
-    color: theme.colors.danger,
-  },
-  statLbl: {
+  stripItem: { alignItems: "center", flex: 1, position: "relative" },
+  stripVal:  { fontSize: theme.font.xl, fontWeight: "700" },
+  stripLbl:  {
     color: theme.colors.muted,
     fontSize: 10,
     letterSpacing: 0.3,
     marginTop: 2,
     textTransform: "uppercase",
   },
-  stripDivider: {
+  stripDiv: {
     backgroundColor: theme.colors.border,
+    bottom: 0,
+    position: "absolute",
+    right: 0,
+    top: 0,
     width: 1,
   },
-  section: {
-    marginTop: theme.spacing.xl,
-  },
-  infoGrid: {
+  section: { marginTop: theme.spacing.xl },
+  sectionHeader: {
+    alignItems: "center",
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
   },
-  infoCell: {
-    width: "48%",
-    flexGrow: 1,
+  sectionAccent: {
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.radius.pill,
+    height: 16,
+    marginRight: theme.spacing.sm,
+    width: 3,
   },
-  emptyText: {
-    color: theme.colors.subtle,
-    fontSize: theme.font.sm,
-    fontStyle: "italic",
+  sectionTitle: {
+    color: theme.colors.text,
+    flex: 1,
+    fontSize: theme.font.lg,
+    fontWeight: "700",
   },
+  countBadge: {
+    backgroundColor: theme.colors.primaryBg,
+    borderColor: theme.colors.primaryBorder,
+    borderRadius: theme.radius.pill,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  countText: {
+    color: theme.colors.primary,
+    fontSize: theme.font.xs,
+    fontWeight: "700",
+  },
+  infoGrid: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm },
+  infoCell: { flexGrow: 1, width: "48%" },
+  empty:    { color: theme.colors.muted, fontSize: theme.font.sm, fontStyle: "italic" },
 });
