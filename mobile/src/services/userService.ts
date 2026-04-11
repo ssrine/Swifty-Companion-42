@@ -1,7 +1,3 @@
-/**
- * Fetches and serializes a 42 user profile directly from the 42 API.
- * Replicates the serialization logic that was previously in the Django backend.
- */
 
 import { intraGet } from "./apiClient";
 import type { UserProfile, UserSkill, UserProject } from "../types/user";

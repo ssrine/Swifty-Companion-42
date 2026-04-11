@@ -64,7 +64,6 @@ export default function ProfileScreen({ route }: Props) {
       const fresh = await fetchUserByLogin(user.login);
       setUser(fresh);
     } catch {
-      // silently ignore — user still sees the last successful data
     } finally {
       setRefreshing(false);
     }

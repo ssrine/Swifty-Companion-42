@@ -8,7 +8,6 @@ export function useUserSearch() {
   const [error,   setError  ] = useState<string | null>(null);
 
   const searchUser = async (login: string): Promise<UserProfile | null> => {
-    // Trim here so callers never have to think about it
     const trimmed = login.trim();
 
     if (!trimmed) {

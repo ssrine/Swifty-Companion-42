@@ -1,7 +1,3 @@
-/**
- * Authenticated HTTP client for the 42 API v2.
- * Every request goes through getAccessToken() which handles caching & refresh.
- */
 
 import { getAccessToken } from "./tokenService";
 import { ERR } from "../utils/errors";
@@ -17,7 +13,6 @@ export async function intraGet<T>(path: string): Promise<T> {
       headers: { Authorization: `Bearer ${token}` },
     });
   } catch {
-    // fetch() itself throws only on true network failure (offline, DNS, etc.)
     throw new Error(ERR.NETWORK);
   }
 

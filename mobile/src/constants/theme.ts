@@ -1,10 +1,9 @@
-// 4-color palette: black · dark-green · green · white
 export const theme = {
   colors: {
-    bg:      '#0a0f0a',   // deep black with green tint
-    surface: '#111a11',   // dark green-black card surface
-    primary: '#4ade80',   // bright green (primary action)
-    text:    '#f0f7f0',   // near-white with green tint
+    bg:      '#0a0f0a',
+    surface: '#111a11',   
+    primary: '#4ade80',  
+    text:    '#f0f7f0',   
 
     // derived
     muted:         'rgba(240,247,240,0.50)',
@@ -12,7 +11,7 @@ export const theme = {
     border:        'rgba(74,222,128,0.12)',
     primaryBg:     'rgba(74,222,128,0.08)',
     primaryBorder: 'rgba(74,222,128,0.30)',
-    btnText:       '#050f05',   // very dark for contrast on green button
+    btnText:       '#050f05',   
 
     // status
     ok:    '#4ade80',
@@ -21,7 +20,7 @@ export const theme = {
     errBg: 'rgba(248,113,113,0.10)',
 
     // surface variants
-    surfaceHigh: '#162016',  // slightly lighter card
+    surfaceHigh: '#162016',  
   },
   spacing: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 },
   radius:  { sm: 8, md: 12, lg: 16, xl: 22, pill: 999 },

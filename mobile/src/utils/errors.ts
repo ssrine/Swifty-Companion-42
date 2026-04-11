@@ -1,7 +1,4 @@
-/**
- * Central place for all user-facing error messages.
- * Import from here instead of writing strings directly in services/hooks.
- */
+
 export const ERR = {
   EMPTY_LOGIN:      "Please enter a login.",
   LOGIN_NOT_FOUND:  "Login not found.",

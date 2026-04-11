@@ -18,8 +18,8 @@ const navigationTheme = {
   colors: {
     ...DarkTheme.colors,
     primary: theme.colors.primary,
-    background: theme.colors.background,
-    card: theme.colors.backgroundAlt,
+    background: theme.colors.bg,
+    card: theme.colors.surface,
     text: theme.colors.text,
     border: theme.colors.border,
     notification: theme.colors.primary,
@@ -32,7 +32,7 @@ export default function AppNavigator() {
       <Stack.Navigator
         screenOptions={{
           headerStyle: {
-            backgroundColor: theme.colors.backgroundAlt,
+            backgroundColor: theme.colors.bg,
           },
           headerTintColor: theme.colors.primary,
           headerShadowVisible: false,
@@ -43,7 +43,7 @@ export default function AppNavigator() {
             fontSize: theme.font.md,
           },
           contentStyle: {
-            backgroundColor: theme.colors.background,
+            backgroundColor: theme.colors.bg,
           },
         }}
       >

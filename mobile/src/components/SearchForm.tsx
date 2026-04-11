@@ -5,7 +5,7 @@ type Props = {
   value: string;
   onChangeText: (text: string) => void;
   onSubmit: () => void;
-  disabled: boolean; // only disables the button, never the input
+  disabled: boolean;
 };
 
 export default function SearchForm({ value, onChangeText, onSubmit, disabled }: Props) {
@@ -15,7 +15,6 @@ export default function SearchForm({ value, onChangeText, onSubmit, disabled }: 
       <TextInput
         autoCapitalize="none"
         autoCorrect={false}
-        // NOTE: input is ALWAYS editable — only the button is disabled
         editable
         onChangeText={onChangeText}
         onSubmitEditing={onSubmit}

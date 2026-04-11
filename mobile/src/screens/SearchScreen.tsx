@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.lg,
     borderWidth: 2,
     borderColor: theme.colors.primaryBorder,
-    backgroundColor: "#fff",       // white bg so black logo pops
+    backgroundColor: "#fff",     
   },
   logoGlow: {
     position: "absolute",
